@@ -104,7 +104,8 @@ class ReviewServiceIntegrationTest {
 
     @Test
     void createStudySessionGeneratesLevel1ReviewScheduledNextDay() {
-        studySessionService.create(user.getId(), baseRequest());
+        var session = studySessionService.create(user.getId(), baseRequest());
+        LocalDate expectedScheduledDate = session.getCreatedAt().toLocalDate().plusDays(1);
 
         List<ReviewEntity> reviews = reviewRepository.findByUserId(user.getId());
         assertEquals(1, reviews.size());
@@ -112,7 +113,7 @@ class ReviewServiceIntegrationTest {
         ReviewEntity review = reviews.get(0);
         assertEquals(1, review.getReviewLevel());
         assertEquals(ReviewEntity.ReviewStatus.PENDING, review.getStatus());
-        assertEquals(LocalDate.now().plusDays(1), review.getScheduledDate());
+        assertEquals(expectedScheduledDate, review.getScheduledDate());
         assertEquals(topic.getId(), review.getTopic().getId());
         assertEquals(subject.getId(), review.getTopic().getSubject().getId());
     }
