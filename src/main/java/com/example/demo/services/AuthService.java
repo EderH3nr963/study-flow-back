@@ -195,6 +195,7 @@ public class AuthService {
         } catch (RuntimeException e) {
             verificationCodeService.invalidateTwoFactorCode(user.getId());
             throw e instanceof InternalServiceException ? e : new InternalServiceException("Erro ao enviar código de verificação", e);
+            
         }
     }
 
