@@ -4,6 +4,7 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
+    healthCheckPath: /health
     autoDeploy: false
     envVars:
       - key: SPRING_PROFILES_ACTIVE
