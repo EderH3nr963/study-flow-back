@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -33,6 +34,7 @@ public class EmailService {
         this.fromEmail = fromEmail;
     }
 
+    @Async
     public void sendVerificationCode(UUID userId, String newEmail, String code) {
         String html = "<html>" +
                 "<body>" +
@@ -48,6 +50,7 @@ public class EmailService {
         log.info("Código de verificação enviado para: {}", newEmail);
     }
 
+    @Async
     public void sendTwoFactorCode(String email, String code) {
         String html = "<html>" +
                 "<body style=\"font-family: sans-serif; color: #333;\">" +
@@ -69,6 +72,7 @@ public class EmailService {
         log.info("Código 2FA enviado para: {}", email);
     }
 
+    @Async
     public void sendRegistrationCode(String email, String code) {
         String html = "<html>" +
                 "<body style=\"font-family: sans-serif; color: #333;\">" +
@@ -90,6 +94,7 @@ public class EmailService {
         log.info("Código de confirmação de cadastro enviado para: {}", email);
     }
 
+    @Async
     public void sendDisableTwoFactorCode(String email, String code) {
         String html = "<html>" +
                 "<body style=\"font-family: sans-serif; color: #333;\">" +
@@ -111,6 +116,7 @@ public class EmailService {
         log.info("Código de desativação 2FA enviado para: {}", email);
     }
 
+    @Async
     public void sendPasswordResetLink(String email, String resetLink) {
         String html = "<html>" +
                 "<body style=\"font-family: sans-serif; color: #333;\">" +
@@ -135,6 +141,7 @@ public class EmailService {
     }
 
     private void sendEmail(String to, String subject, String html) {
+        log.info("Tentando enviar e-mail para: {} | Assunto: {}", to, subject);
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
@@ -145,9 +152,12 @@ public class EmailService {
             helper.setSubject(subject);
             helper.setText(html, true);
             mailSender.send(message);
+            log.info("E-mail enviado com sucesso para: {}", to);
         } catch (MessagingException | MailException e) {
-            log.error("Falha ao enviar e-mail para: {}", to, e);
-            throw new InternalServiceException("Erro ao enviar e-mail", e);
+            log.error("ERRO CRÍTICO no envio de e-mail para {}: {} | Causa: {}", 
+                to, e.getMessage(), e.getCause() != null ? e.getCause().getMessage() : "Desconhecida");
+            // Não relançamos InternalServiceException aqui pois o método é @Async
+            // e o controller já respondeu ao usuário. O erro deve ser tratado pelo log.
         }
     }
 }
