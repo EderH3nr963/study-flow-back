@@ -96,7 +96,8 @@ public class RateLimitService {
         if (!probe.isConsumed()) {
             long waitSeconds = Math.max(1L, TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()) + 1L);
             throw new TooManyRequestsException(
-                    "Muitas tentativas. Aguarde " + waitSeconds + " segundos antes de tentar novamente.");
+                    "Muitas tentativas. Aguarde " + waitSeconds + " segundos antes de tentar novamente.",
+                    waitSeconds);
         }
     }
 

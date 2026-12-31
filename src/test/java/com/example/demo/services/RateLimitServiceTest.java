@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RateLimitServiceTest {
 
@@ -32,7 +33,9 @@ class RateLimitServiceTest {
 
         MockHttpServletRequest fourthReq = new MockHttpServletRequest();
         fourthReq.setRemoteAddr("198.51.100.99");
-        assertThrows(TooManyRequestsException.class, () -> rateLimitService.checkAuthRegister(fourthReq, email));
+        TooManyRequestsException exception = assertThrows(TooManyRequestsException.class,
+                () -> rateLimitService.checkAuthRegister(fourthReq, email));
+        assertTrue(exception.getRetryAfterSeconds() > 0);
     }
 
     @Test

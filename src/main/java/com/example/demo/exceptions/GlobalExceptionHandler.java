@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -32,6 +33,17 @@ public class GlobalExceptionHandler {
             log.error("Erro interno no serviço em {}: {}", request.getRequestURI(), ex.getMessage(), ex);
         }
         return buildErrorResponseDTO(ex.getStatus(), ex.getMessage(), request, null);
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ErrorResponseDTO> handleTooManyRequests(
+            TooManyRequestsException ex, HttpServletRequest request) {
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS);
+        if (ex.getRetryAfterSeconds() > 0) {
+            builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()));
+        }
+        ErrorResponseDTO body = buildErrorResponseBody(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request, null);
+        return builder.body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -113,7 +125,12 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponseDTO> buildErrorResponseDTO(
             HttpStatus status, String message, HttpServletRequest request, Map<String, String> errors) {
-        ErrorResponseDTO body = ErrorResponseDTO.builder()
+        return ResponseEntity.status(status).body(buildErrorResponseBody(status, message, request, errors));
+    }
+
+    private ErrorResponseDTO buildErrorResponseBody(
+            HttpStatus status, String message, HttpServletRequest request, Map<String, String> errors) {
+        return ErrorResponseDTO.builder()
                 .timestamp(LocalDateTime.now())
                 .status(status.value())
                 .error(status.getReasonPhrase())
@@ -121,6 +138,5 @@ public class GlobalExceptionHandler {
                 .path(request.getRequestURI())
                 .errors(errors)
                 .build();
-        return ResponseEntity.status(status).body(body);
     }
 }

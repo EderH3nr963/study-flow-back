@@ -22,6 +22,7 @@ import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -136,8 +137,11 @@ class GlobalExceptionHandlerTest {
     void shouldReturnTooManyRequestsForTooManyRequestsException() throws Exception {
         mockMvc.perform(get("/test/rate-limit"))
                 .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "45"))
                 .andExpect(jsonPath("$.status").value(429))
-                .andExpect(jsonPath("$.message").value("Muitas tentativas"));
+                .andExpect(jsonPath("$.error").value("Too Many Requests"))
+                .andExpect(jsonPath("$.message").value("Muitas tentativas"))
+                .andExpect(jsonPath("$.path").value("/test/rate-limit"));
     }
 
     @Test
@@ -229,7 +233,7 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/test/rate-limit")
         void rateLimit() {
-            throw new TooManyRequestsException("Muitas tentativas");
+            throw new TooManyRequestsException("Muitas tentativas", 45);
         }
 
         @GetMapping("/test/uuid/{id}")
