@@ -110,20 +110,24 @@ class EmailServiceTest {
     }
 
     @Test
-    void sendTwoFactorCode_WhenMailExceptionOccurs_ThrowsInternalServiceException() {
+    void sendTwoFactorCode_WhenMailExceptionOccurs_DoesNotThrowButLogs() {
         when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
         doThrow(new MailSendException("SMTP error")).when(mailSender).send(any(MimeMessage.class));
 
-        assertThrows(InternalServiceException.class, () -> emailService.sendTwoFactorCode("user@example.com", "123456"));
+        // Como o envio agora é assíncrono e capturado por try-catch com log, 
+        // a exceção não deve ser relançada.
+        assertDoesNotThrow(() -> emailService.sendTwoFactorCode("user@example.com", "123456"));
     }
 
     @Test
-    void sendTwoFactorCode_WhenMessagingExceptionOccurs_ThrowsInternalServiceException() throws Exception {
+    void sendTwoFactorCode_WhenMessagingExceptionOccurs_DoesNotThrowButLogs() throws Exception {
         MimeMessage failingMessage = mock(MimeMessage.class);
         when(mailSender.createMimeMessage()).thenReturn(failingMessage);
         doThrow(new MessagingException("Invalid address")).when(failingMessage).setSubject(anyString(), anyString());
 
-        assertThrows(InternalServiceException.class, () -> emailService.sendTwoFactorCode("user@example.com", "123456"));
+        // Como o envio agora é assíncrono e capturado por try-catch com log, 
+        // a exceção não deve ser relançada.
+        assertDoesNotThrow(() -> emailService.sendTwoFactorCode("user@example.com", "123456"));
         verify(mailSender, never()).send(any(MimeMessage.class));
     }
 }
